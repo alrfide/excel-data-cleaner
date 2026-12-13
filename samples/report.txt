@@ -1,0 +1,11 @@
+Data Cleaning Report — تقرير تنظيف البيانات
+==============================================
+Input / المدخل : samples/messy_customers.csv
+Output / المخرج: samples/cleaned_customers.csv
+Rows in        : 7
+Rows out       : 4
+Empty removed  : 1
+Duplicates cut : 2
+Cells trimmed  : 3
+Phones fixed   : 4
+Dates unified  : 4
