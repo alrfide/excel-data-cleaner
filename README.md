@@ -1,3 +1,26 @@
+<!-- cover-section:start -->
+<p align="center"><img src="docs/cover.png" alt="منظّف بيانات إكسل — Excel Data Cleaner" width="100%"></p>
+
+## منظّف بيانات إكسل — Excel Data Cleaner
+
+أداة تنظّف ملفات Excel/CSV الفوضوية كما يرسلها العملاء فعلاً.
+
+### المشكلة
+مكررات ومسافات زائدة وأرقام عربية (١٢٣) وتطويل وخلايا ناقصة تفسد أي تحليل.
+
+### الحل
+تنظيف وتوحيد عربي تلقائي، ملف نظيف جاهز مع تقرير يوضح كل تغيير حدث.
+
+### أمثلة ومميزات
+- حذف المكررات، تحويل الأرقام العربية، إزالة التطويل والمسافات، تقرير تغييرات مفصّل.
+
+**التقنيات:** Python، Excel/CSV.
+
+> Cleans messy Excel/CSV files the way clients actually send them: duplicates, Arabic numerals, tatweel, stray spaces — outputs a clean file plus a full change report.
+
+---
+<!-- cover-section:end -->
+
 # Excel Data Cleaner — منظّف بيانات إكسل
 
 أداة بايثون تنظّف ملفات Excel/CSV الفوضوية كما يرسلها العملاء فعلاً، وتخرج ملفاً نظيفاً مع تقرير بالتغييرات.
