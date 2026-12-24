@@ -3,6 +3,9 @@
 
 ## منظّف بيانات إكسل — Excel Data Cleaner
 
+**Live demo:** https://alrfide.github.io/excel-data-cleaner/
+
+
 أداة تنظّف ملفات Excel/CSV الفوضوية كما يرسلها العملاء فعلاً.
 
 ### المشكلة
