@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منظّف بيانات إكسل — ديمو حي</title>
+<meta name="description" content="ديمو حي يعمل في المتصفح: تنظيف CSV عربي، حذف المكررات بعد التنظيف، توحيد الهواتف والتواريخ، وتقرير تغييرات. بيانات تجريبية فقط.">
+<style>
+:root{--ink:#17352b;--paper:#f4f7f2;--card:#fff;--line:#d8e4da;--green:#177245;--amber:#fff7e6;--amber-line:#ecd9a8;--mint:#eaf6ee;--blue:#eaf1fb;--blue-line:#c3d4f2}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);line-height:1.7}
+header{background:linear-gradient(135deg,#0f5132,#177245 55%,#2e9e62);color:#fff;padding:34px 18px 28px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+h1{margin:0 0 6px;font-size:clamp(26px,5vw,40px)}header p{margin:0;opacity:.94;max-width:720px}
+.badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:2px 12px;font-size:13px;margin-bottom:12px}
+main{padding:22px 0 44px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+section{border-radius:16px;padding:18px;border:1px solid var(--line);background:var(--card)}
+section.input{background:var(--amber);border-color:var(--amber-line)}
+section.output{background:var(--mint)}
+section.report{background:var(--blue);border-color:var(--blue-line);margin-top:16px}
+h2{margin:0 0 4px;font-size:20px}.hint{margin:0 0 12px;color:#4c6257;font-size:14px}
+textarea{width:100%;min-height:210px;border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.8 ui-monospace,Consolas,monospace;background:#fff;color:var(--ink);resize:vertical}
+button{border:0;border-radius:10px;padding:11px 20px;font-size:16px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+button.secondary{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tablebox{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:210px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 12px;border-bottom:1px solid #e6efe8;text-align:right;white-space:nowrap}
+th{background:#0f5132;color:#fff}.empty{padding:26px;text-align:center;color:#5b7266}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#fff;border:1px solid var(--blue-line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:26px;color:#14532d}.stat span{font-size:13px;color:#4c6257}
+footer{color:#5b7266;font-size:14px;padding:0 0 30px}
+a{color:#0f5132}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="badge">ديمو حي يعمل في متصفحك — بيانات تجريبية فقط، لا يُرفع شيء إلى خادم</span>
+<h1>منظّف بيانات إكسل</h1>
+<p>الصق جدول CSV فوضوياً كما يرسله العملاء فعلاً، وشاهد التنظيف: مسافات زائدة، تطويل، أرقام عربية ١٢٣، هواتف وتواريخ بصيغ مختلفة، ومكررات لا تظهر إلا بعد التنظيف.</p>
+</div></header>
+<main><div class="wrap">
+<div class="grid">
+<section class="input">
+<h2>١ — الجدول الفوضوي</h2>
+<p class="hint">العينة التالية محمّلة جاهزة. عدّلها أو الصق جدولك (CSV بفواصل).</p>
+<textarea id="input" dir="rtl" spellcheck="false"></textarea>
+<div class="row"><button id="cleanBtn">نظّف الجدول</button><button id="sampleBtn" class="secondary">إعادة العينة</button></div>
+</section>
+<section class="output">
+<h2>٢ — الجدول النظيف</h2>
+<p class="hint">هواتف موحّدة ‎+967‎ وتواريخ ISO، بلا صفوف فارغة أو مكررة.</p>
+<div class="tablebox" id="output"><div class="empty">اضغط «نظّف الجدول» لترى النتيجة هنا.</div></div>
+<div class="row"><button id="downloadBtn" disabled>تنزيل CSV النظيف</button></div>
+</section>
+</div>
+<section class="report">
+<h2>٣ — تقرير التغييرات</h2>
+<p class="hint">كل تغيير محسوب، لا تنظيف صامت.</p>
+<div class="stats" id="stats"><div class="empty">لا تقرير بعد.</div></div>
+</section>
+</div></main>
+<footer><div class="wrap">نفس قواعد أداة Python المفتوحة: <a href="https://github.com/alrfide/excel-data-cleaner">github.com/alrfide/excel-data-cleaner</a> — تعمل أيضاً على ملفات ‎.xlsx‎ من جهازك.</div></footer>
+<script>
+const SAMPLE = `الاسم,رقم الهاتف,المدينة,تاريخ التسجيل
+  أحمد  محمد ,771234567, ذمار ,12/03/2026
+سارة علي,+967 733 456 789,صنعاء,2026-03-15
+أحمد محمد,+967771234567,ذمار,2026-03-12
+
+خالد سالم,00967770111222,تعز,01.04.2026
+سارة علي,+967733456789,صنعاء,15/03/2026
+منى حسن,٧١٢٣٤٥٦٧٨,عدن,2026/04/02`;
+let cleanedCsv = "";
+const $ = id => document.getElementById(id);
+function parseCsv(text){
+  const rows=[]; let row=[], cell="", quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else quoted=false; } else cell+=c; }
+    else if(c==='"') quoted=true;
+    else if(c===','){ row.push(cell); cell=""; }
+    else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else if(c!=='\r') cell+=c;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+function normalizeText(s){
+  return s.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+          .replace(/ـ/g,"").replace(/\s+/g," ").trim();
+}
+function normalizePhone(s){
+  let d = s.replace(/[٠-٩]/g, x => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/\D/g,"");
+  if(d.startsWith("00967")) d = d.slice(5);
+  else if(d.startsWith("967") && d.length===12) d = d.slice(3);
+  if(/^7\d{8}$/.test(d)) return "+967"+d;
+  return null;
+}
+function normalizeDate(s){
+  const t = normalizeText(s);
+  let m = t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if(m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+  m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if(m) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  return null;
+}
+function clean(){
+  const rows = parseCsv($("input").value);
+  const header = (rows[0]||[]).map(normalizeText);
+  const stats = {rowsIn:0, rowsOut:0, empty:0, dupes:0, trimmed:0, phones:0, dates:0};
+  const seen = new Set(), out = [];
+  for(const raw of rows.slice(1)){
+    stats.rowsIn++;
+    if(raw.every(c=>!c.trim())){ stats.empty++; continue; }
+    const cells = raw.map((c,i)=>{
+      let v = normalizeText(c);
+      if(v !== c) stats.trimmed++;
+      const phone = normalizePhone(v);
+      if(phone && phone !== v){ stats.phones++; return phone; }
+      const date = normalizeDate(v);
+      if(date && date !== v){ stats.dates++; return date; }
+      return v;
+    });
+    const key = cells.join("");
+    if(seen.has(key)){ stats.dupes++; continue; }
+    seen.add(key); out.push(cells);
+  }
+  stats.rowsOut = out.length;
+  const esc = v => /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+  cleanedCsv = [header, ...out].map(r=>r.map(esc).join(",")).join("\n");
+  $("output").innerHTML = out.length
+    ? "<table><thead><tr>"+header.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+
+      out.map(r=>"<tr>"+r.map(c=>"<td>"+c.replace(/</g,"&lt;")+"</td>").join("")+"</tr>").join("")+"</tbody></table>"
+    : '<div class="empty">لا صفوف صالحة بعد التنظيف.</div>';
+  const labels = [["rowsIn","صفوف دخلت"],["rowsOut","صفوف خرجت"],["empty","صفوف فارغة حُذفت"],
+    ["dupes","مكررات حُذفت"],["trimmed","خلايا قُصّت مسافاتها"],["phones","هواتف وُحّدت"],["dates","تواريخ وُحّدت"]];
+  $("stats").innerHTML = labels.map(([k,l])=>`<div class="stat"><b>${stats[k]}</b><span>${l}</span></div>`).join("");
+  $("downloadBtn").disabled = !out.length;
+}
+$("input").value = SAMPLE;
+$("cleanBtn").onclick = clean;
+$("sampleBtn").onclick = ()=>{ $("input").value = SAMPLE; clean(); };
+$("downloadBtn").onclick = ()=>{
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+cleanedCsv],{type:"text/csv;charset=utf-8"}));
+  a.download = "cleaned.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+clean();
+</script>
+</body>
+</html>
